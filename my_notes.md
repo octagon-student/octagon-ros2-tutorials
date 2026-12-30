@@ -1,1 +1,2 @@
 Today I learned to use VS Code and GitHub.
+A second line, sent with the Sync button.
