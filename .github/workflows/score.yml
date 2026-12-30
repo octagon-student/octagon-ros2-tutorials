@@ -1,0 +1,67 @@
+# Runs your exercises on an empty Ubuntu 24.04 with ROS 2 Jazzy, each time you push.
+# To see your score: open the Actions tab on GitHub, and click the newest run.
+name: Score
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    container: ros:jazzy
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+        with:
+          path: src/octagon-ros2-tutorials
+
+      - name: Install the turtle simulator and the robot model tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ros-jazzy-turtlesim ros-jazzy-xacro liburdfdom-tools \
+            ros-jazzy-sensor-msgs ros-jazzy-tf2-ros python3-numpy python3-pytest
+
+      - name: Build
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build
+
+      - name: Test
+        run: |
+          source install/setup.bash
+          failed=0
+          export SCORE_FILE="$PWD/score.txt"
+          for tests in src/octagon-ros2-tutorials/*/test/conftest.py; do
+            (cd "$(dirname "$(dirname "$tests")")" && python3 -m pytest -rs) || failed=1
+          done
+          read -r done total < <(awk '{ d += $1; t += $2 } END { print d, t }' score.txt)
+          {
+            echo "## [Share your progress on LinkedIn or Facebook](https://mohammadalzyout.github.io/octagon-ros2-tutorials/share/?done=${done}&total=${total}&repo=${GITHUB_REPOSITORY})"
+            echo
+            echo "## Your badge"
+            echo
+            echo "Copy this line into any page of yours on GitHub, for example \`my_notes.md\`:"
+            echo
+            echo '```'
+            echo "![ROS 2 course](https://img.shields.io/badge/ROS_2_course-${done}%2F${total}-blue)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $failed
+
+      - name: Check the robot model
+        run: |
+          source install/setup.bash
+          xacro src/octagon-ros2-tutorials/octagon_sim/urdf/octagon.urdf.xacro > /tmp/octagon.urdf
+          check_urdf /tmp/octagon.urdf

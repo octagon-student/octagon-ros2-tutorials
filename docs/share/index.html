@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share your progress: ROS 2 from scratch</title>
+<meta name="description" content="A free, step-by-step ROS 2 course, from a turtle on the screen to a simulated robot.">
+<meta property="og:title" content="ROS 2 from scratch">
+<meta property="og:description" content="A free, step-by-step ROS 2 course, from a turtle on the screen to a simulated robot.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mohammadalzyout.github.io/octagon-ros2-tutorials/share/preview.png">
+<link rel="icon" href="robot.svg">
+<style>
+:root{--navy:#12305a;--ink:#1b2636;--soft:#5b6b80;--line:#cfd8e3;--bg:#eef2f7;--card:#fff;--link:#0b5cab}
+@media (prefers-color-scheme:dark){:root{--ink:#e8eef6;--soft:#a5b4c7;--line:#3a4b63;--bg:#0c1626;--card:#152338;--link:#7fb8f5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,"Segoe UI",Tahoma,sans-serif}
+main{max-width:680px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 4px}
+p{margin:0 0 18px;color:var(--soft)}
+form{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+label,legend{display:block;font-weight:600;margin:0 0 6px;padding:0}
+fieldset{border:0;margin:0 0 18px;padding:0;display:flex;gap:20px}
+fieldset label{font-weight:400;display:flex;gap:7px;align-items:center;margin:0}
+legend{float:inline-start}
+input[type=text],select,textarea{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px;margin:0 0 18px}
+select option{color:#1b2636;background:#fff}
+textarea{min-height:290px;resize:vertical}
+canvas{width:100%;height:auto;border-radius:10px;display:block;margin:0 0 18px}
+.go{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:13px 14px;cursor:pointer;color:#fff;background:var(--navy)}
+#linkedin{background:#0a66c2}#facebook{background:#1460d1}
+button.plain{background:transparent;color:var(--link);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ffc72c;outline-offset:2px}
+#say{min-height:1.6em;margin:14px 0 0;color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<h1 data-t="title"></h1>
+<p data-t="intro"></p>
+<form onsubmit="return false">
+  <fieldset><legend data-t="language"></legend>
+    <label><input type="radio" name="lang" value="en"> English</label>
+    <label><input type="radio" name="lang" value="ar"> العربية</label></fieldset>
+  <label for="what" data-t="what"></label><select id="what"></select>
+  <label for="repo" data-t="repo"></label><input id="repo" type="text" dir="ltr" autocomplete="off" spellcheck="false" placeholder="your-name/octagon-ros2-tutorials">
+  <label for="text" data-t="text"></label><textarea id="text"></textarea>
+  <canvas id="card" width="1200" height="630" role="img"></canvas>
+  <div class="go">
+    <button type="button" id="linkedin" data-t="linkedin"></button>
+    <button type="button" id="facebook" data-t="facebook"></button>
+    <button type="button" id="save" class="plain" data-t="save"></button>
+    <button type="button" id="copy" class="plain" data-t="copy"></button>
+  </div>
+  <div id="say" role="status"></div>
+</form>
+</main>
+<script>
+'use strict';
+const COURSE = 'https://github.com/MohammadAlZyout/octagon-ros2-tutorials';
+const PAGE = 'https://mohammadalzyout.github.io/octagon-ros2-tutorials/share/';
+const T = {
+  en: {
+    title: 'Share your progress', intro: 'You learned something hard. Tell people about it.',
+    language: 'Language:', what: 'What did you do?', repo: 'Your copy on GitHub (optional, so people can see your work)',
+    text: 'Your post. Change it, and make it yours', linkedin: 'Post on LinkedIn', facebook: 'Post on Facebook',
+    save: 'Save the picture', copy: 'Copy the text',
+    copied: 'Text copied.', opened: s => `Text copied. If the ${s} post is empty, press Ctrl+V. Then post it.`,
+    manual: 'Your browser did not allow copying. The text is selected: press Ctrl+C.',
+    card: 'ROS 2 from scratch', work: 'My work', course: 'The free course', hard: 'The hardest part for me was: ...',
+    options: {
+      progress: (d, t) => [`${d} of ${t} exercises solved`, `I solved ${d} of ${t} exercises in the free course "ROS 2 from scratch".`],
+      part1: () => ['Finished part 1: the basics', 'I finished part 1 of "ROS 2 from scratch". I write my own robot programs now, with nodes, topics, services, parameters and launch files.'],
+      part2: () => ['Finished part 2: a robot and its sensors', 'I finished part 2 of "ROS 2 from scratch". My simulated robot drives a square, stops before a wall, and finds an orange box with its camera.'],
+      bugs: () => ['Repaired all seven broken programs', 'I found and repaired all seven broken robot programs in "ROS 2 from scratch".'],
+      start: () => ['Started learning ROS 2', 'I started to learn ROS 2, the software behind many robots, with the free course "ROS 2 from scratch".'],
+    },
+  },
+  ar: {
+    title: 'شارك إنجازك', intro: 'لقد تعلّمت شيئًا ليس سهلًا. أخبر الناس عنه.',
+    language: 'اللغة:', what: 'ماذا أنجزت؟', repo: 'نسختك على GitHub (اختياري، ليرى الناس عملك)',
+    text: 'منشورك. عدّله واكتبه بأسلوبك', linkedin: 'انشر على LinkedIn', facebook: 'انشر على Facebook',
+    save: 'احفظ الصورة', copy: 'انسخ النص',
+    copied: 'تم نسخ النص.', opened: s => `تم نسخ النص. إذا كان المنشور على ${s} فارغًا، اضغط Ctrl+V ثم انشره.`,
+    manual: 'لم يسمح المتصفح بالنسخ. النص محدد الآن: اضغط Ctrl+C.',
+    card: 'ROS 2 من الصفر', work: 'عملي', course: 'الدورة المجانية', hard: 'أصعب جزء بالنسبة لي كان: ...',
+    options: {
+      progress: (d, t) => [`عدد التمارين المحلولة: ${d}\u00a0من\u00a0${t}`, `حللت ${d} من ${t} من تمارين الدورة المجانية "ROS 2 من الصفر".`],
+      part1: () => ['أنهيت الجزء الأول: الأساسيات', 'أنهيت الجزء الأول من دورة "ROS 2 من الصفر". أصبحت أكتب برامجي الخاصة للروبوت باستخدام nodes وtopics وservices وparameters وlaunch files.'],
+      part2: () => ['أنهيت الجزء الثاني: الروبوت وحسّاساته', 'أنهيت الجزء الثاني من دورة "ROS 2 من الصفر". الروبوت الذي أبرمجه في المحاكاة يسير في مسار مربّع، ويتوقف قبل الجدار، ويجد صندوقًا برتقاليًا بالكاميرا.'],
+      bugs: () => ['أصلحت البرامج السبعة كلها', 'وجدت الأخطاء في برامج الروبوت السبعة في دورة "ROS 2 من الصفر" وأصلحتها كلها.'],
+      start: () => ['بدأت تعلّم ROS 2', 'بدأت تعلّم ROS 2، البرمجيات التي تعمل بها روبوتات كثيرة، مع الدورة المجانية "ROS 2 من الصفر".'],
+    },
+  },
+};
+const $ = id => document.getElementById(id);
+const q = new URLSearchParams(location.search);
+const number = n => /^\d{1,3}$/.test(q.get(n) || '') ? Number(q.get(n)) : null;
+const done = number('done'), total = number('total');
+const hasProgress = done !== null && total > 0 && done > 0 && done <= total;
+const cleanRepo = s => { const m = /^(?:https:\/\/github\.com\/)?([\w-]{1,39}\/[\w.-]{1,100}?)(?:\.git|\/)?$/.exec(s.trim()); return m ? m[1] : ''; };
+let lang = ['ar', 'en'].includes(q.get('lang')) ? q.get('lang') : (navigator.language || '').startsWith('ar') ? 'ar' : 'en';
+let edited = false;
+const robot = new Image(); robot.onload = draw; robot.src = 'robot.svg';
+$('repo').value = cleanRepo(q.get('repo') || '');
+
+function chosen() { return T[lang].options[$('what').value](done, total); }
+function writeText() {
+  if (edited) return;
+  const t = T[lang], repo = cleanRepo($('repo').value);
+  $('text').value = [chosen()[1], '', t.hard, '', ...(repo ? [`${t.work}: https://github.com/${repo}`] : []), `${t.course}: ${COURSE}`, '', (lang === 'ar' ? '\u200e' : '') + '#ROS2 #Robotics #Python'].join('\n');
+}
+function draw() {
+  const c = $('card'), x = c.getContext('2d'), ar = lang === 'ar', side = ar ? 1130 : 70;
+  x.fillStyle = '#12305a'; x.fillRect(0, 0, 1200, 630);
+  if (robot.complete && robot.naturalWidth) x.drawImage(robot, ar ? 20 : 760, 105, 420, 420);
+  x.direction = ar ? 'rtl' : 'ltr'; x.textAlign = ar ? 'right' : 'left'; x.textBaseline = 'alphabetic';
+  const font = 'system-ui,"Segoe UI",Tahoma,sans-serif';
+  x.fillStyle = '#ffc72c'; x.font = `600 38px ${font}`; x.fillText(T[lang].card, side, 120);
+  x.fillStyle = '#ffffff'; x.font = `700 66px ${font}`;
+  let line = '', y = 235;
+  for (const word of chosen()[0].split(' ')) {
+    if (line && x.measureText(line + ' ' + word).width > 650) { x.fillText(line, side, y); y += 84; line = word; } else line = line ? line + ' ' + word : word;
+  }
+  x.fillText(line, side, y);
+  const repo = cleanRepo($('repo').value);
+  if (repo) { x.fillStyle = '#c9d8ec'; x.font = `400 27px ${font}`; x.direction = 'ltr'; x.fillText('github.com/' + repo, side, 560, 690); }
+  c.setAttribute('aria-label', chosen()[0]);
+}
+function show() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T[lang][e.dataset.t]; });
+  document.querySelector(`[name=lang][value=${lang}]`).checked = true;
+  const before = $('what').value; $('what').replaceChildren();
+  for (const [key, make] of Object.entries(T[lang].options)) {
+    if (key === 'progress' && !hasProgress) continue;
+    $('what').add(new Option(make(done, total)[0], key));
+  }
+  if (before) $('what').value = before;
+  $('say').textContent = ''; writeText(); draw();
+}
+async function copy() {
+  try { await navigator.clipboard.writeText($('text').value); return true; } catch { $('text').focus(); $('text').select(); return false; }
+}
+async function post(site, url) {
+  const copying = copy();                       // first copy, then open: a new window takes the focus away
+  const ok = await copying;
+  window.open(url, '_blank', 'noopener');
+  $('say').textContent = ok ? T[lang].opened(site) : T[lang].manual;
+}
+document.querySelectorAll('[name=lang]').forEach(r => r.addEventListener('change', () => { lang = r.value; edited = false; show(); }));
+$('what').addEventListener('change', () => { edited = false; writeText(); draw(); });
+$('repo').addEventListener('input', () => { writeText(); draw(); });
+$('text').addEventListener('input', () => { edited = true; });
+$('linkedin').addEventListener('click', () => post('LinkedIn', 'https://www.linkedin.com/feed/?shareActive=true&text=' + encodeURIComponent($('text').value)));
+$('facebook').addEventListener('click', () => post('Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(PAGE)));
+$('copy').addEventListener('click', async () => { $('say').textContent = await copy() ? T[lang].copied : T[lang].manual; });
+$('save').addEventListener('click', () => { const a = document.createElement('a'); a.download = 'ros2_progress.png'; a.href = $('card').toDataURL('image/png'); a.click(); });
+show();
+</script>
+</body>
+</html>

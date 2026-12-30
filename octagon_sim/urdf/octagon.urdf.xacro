@@ -1,0 +1,180 @@
+<?xml version="1.0"?>
+<!-- Octagon: eight-sided, two decks, a lidar on the middle deck and a camera on the top.
+     Lengths are in meters, angles in radians. +X is forward, +Y is left, +Z is up.
+     The sizes are approximate: this model is for learning. -->
+<robot name="octagon" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== Numbers you can change ===== -->
+  <xacro:property name="lidar_x"      value="0.30"/>
+  <xacro:property name="lidar_z"      value="0.41"/>
+  <xacro:property name="camera_x"     value="0.30"/>
+  <xacro:property name="camera_z"     value="0.71"/>
+  <xacro:property name="camera_pitch" value="0.26"/>   <!-- 15 degrees down -->
+  <xacro:property name="width"        value="0.635"/>
+  <xacro:property name="wheel_radius" value="0.045"/>
+  <xacro:property name="wheel_y"      value="0.24"/>
+
+  <material name="black"><color rgba="0.20 0.21 0.24 1"/></material>
+  <material name="gray"><color rgba="0.45 0.45 0.48 1"/></material>
+  <material name="aluminum"><color rgba="0.74 0.75 0.78 1"/></material>
+  <material name="orange"><color rgba="0.95 0.45 0.05 1"/></material>
+
+  <!-- ===== Shapes we use more than once ===== -->
+  <xacro:macro name="deck" params="z">
+    <visual>
+      <origin xyz="0 0 ${z}"/>
+      <geometry><mesh filename="package://octagon_sim/meshes/octagon.stl" scale="${width} ${width} 0.012"/></geometry>
+      <material name="black"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="post" params="corner z height">
+    <xacro:property name="a" value="${radians(22.5 + 45 * corner)}"/>
+    <visual>
+      <origin xyz="${0.328 * cos(a)} ${0.328 * sin(a)} ${z}" rpy="0 0 ${a}"/>
+      <geometry><box size="0.025 0.025 ${height}"/></geometry>
+      <material name="aluminum"/>
+    </visual>
+  </xacro:macro>
+
+  <xacro:macro name="wheel" params="name side">
+    <link name="${name}_wheel">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="0.05"/></geometry>
+        <material name="gray"/>
+      </visual>
+      <collision>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="0.01"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="1.0"/>
+        <inertia ixx="0.002" iyy="0.002" izz="0.002" ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="${name}_wheel"/>
+      <origin xyz="0 ${side * wheel_y} ${wheel_radius}"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+    <gazebo reference="${name}_wheel"><mu1>1.0</mu1><mu2>0.6</mu2></gazebo>
+  </xacro:macro>
+
+  <!-- A small ball without friction. Four of them slide on the floor and keep the robot level -->
+  <xacro:macro name="support" params="x y">
+    <collision><origin xyz="${x} ${y} 0.0125"/><geometry><sphere radius="0.0125"/></geometry></collision>
+  </xacro:macro>
+
+  <!-- ===== The body. base_link is on the floor, in the middle of the robot ===== -->
+  <link name="base_link">
+    <xacro:deck z="0.066"/>
+    <xacro:deck z="0.366"/>
+    <xacro:deck z="0.666"/>
+    <xacro:post corner="0" z="0.216" height="0.29"/>
+    <xacro:post corner="1" z="0.216" height="0.29"/>
+    <xacro:post corner="2" z="0.366" height="0.59"/>
+    <xacro:post corner="3" z="0.366" height="0.59"/>
+    <xacro:post corner="4" z="0.366" height="0.59"/>
+    <xacro:post corner="5" z="0.366" height="0.59"/>
+    <xacro:post corner="6" z="0.216" height="0.29"/>
+    <xacro:post corner="7" z="0.216" height="0.29"/>
+    <!-- the two tracks, and the battery -->
+    <visual><origin xyz="0 0.24 0.05"/><geometry><box size="0.42 0.09 0.09"/></geometry><material name="black"/></visual>
+    <visual><origin xyz="0 -0.24 0.05"/><geometry><box size="0.42 0.09 0.09"/></geometry><material name="black"/></visual>
+    <visual><origin xyz="-0.05 0 0.48"/><geometry><box size="0.22 0.40 0.21"/></geometry><material name="gray"/></visual>
+    <collision>
+      <origin xyz="0 0 0.366"/>
+      <geometry><mesh filename="package://octagon_sim/meshes/octagon.stl" scale="${width} ${width} 0.612"/></geometry>
+    </collision>
+    <xacro:support x="0.27" y="0.12"/>
+    <xacro:support x="0.27" y="-0.12"/>
+    <xacro:support x="-0.27" y="0.12"/>
+    <xacro:support x="-0.27" y="-0.12"/>
+    <inertial>
+      <origin xyz="0 0 0.25"/>
+      <mass value="60"/>
+      <inertia ixx="3.9" iyy="3.9" izz="4.0" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+  <gazebo reference="base_link"><mu1>0</mu1><mu2>0</mu2></gazebo>
+
+  <xacro:wheel name="left" side="1"/>
+  <xacro:wheel name="right" side="-1"/>
+
+  <!-- ===== Lidar ===== -->
+  <link name="lidar_link">
+    <visual><geometry><box size="0.06 0.06 0.06"/></geometry><material name="black"/></visual>
+    <visual><origin xyz="0 0 0.04"/><geometry><cylinder radius="0.025" length="0.02"/></geometry><material name="orange"/></visual>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/><child link="lidar_link"/>
+    <origin xyz="${lidar_x} 0 ${lidar_z}"/>
+  </joint>
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <topic>lidar/scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <lidar>
+        <!-- 270 degrees: one reading every half degree -->
+        <scan><horizontal>
+          <samples>541</samples><min_angle>-2.35619</min_angle><max_angle>2.35619</max_angle>
+        </horizontal></scan>
+        <range><min>0.1</min><max>30</max></range>
+        <noise><type>gaussian</type><mean>0</mean><stddev>0.01</stddev></noise>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- ===== Camera: color and distance ===== -->
+  <link name="camera_link">
+    <visual><origin xyz="-0.015 0 0"/><geometry><box size="0.03 0.175 0.03"/></geometry><material name="gray"/></visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/><child link="camera_link"/>
+    <origin xyz="${camera_x} 0 ${camera_z}" rpy="0 ${camera_pitch} 0"/>
+  </joint>
+  <gazebo reference="camera_link">
+    <sensor name="camera" type="rgbd_camera">
+      <topic>camera</topic>
+      <gz_frame_id>camera_link</gz_frame_id>
+      <always_on>true</always_on>
+      <update_rate>10</update_rate>
+      <camera>
+        <horizontal_fov>1.5</horizontal_fov>
+        <image><width>424</width><height>240</height><format>R8G8B8</format></image>
+        <clip><near>0.05</near><far>30</far></clip>
+        <depth_camera><clip><near>0.3</near><far>12</far></clip></depth_camera>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- ===== Gazebo turns the wheels, and tells us where they brought us ===== -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${2 * wheel_y}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+      <max_linear_velocity>0.5</max_linear_velocity>
+      <min_linear_velocity>-0.5</min_linear_velocity>
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+      <min_linear_acceleration>-1.0</min_linear_acceleration>
+      <max_angular_velocity>1.0</max_angular_velocity>
+      <min_angular_velocity>-1.0</min_angular_velocity>
+      <max_angular_acceleration>3.0</max_angular_acceleration>
+      <min_angular_acceleration>-3.0</min_angular_acceleration>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+    </plugin>
+  </gazebo>
+</robot>

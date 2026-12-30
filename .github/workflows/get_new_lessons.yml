@@ -1,0 +1,32 @@
+# Brings new lessons into your copy: Actions tab > Get new lessons > Run workflow.
+# Your own programs stay as they are. Afterwards, click Sync Changes in VS Code.
+name: Get new lessons
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.repository != 'MohammadAlZyout/octagon-ros2-tutorials'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get your copy
+        uses: actions/checkout@v7
+
+      - name: Get the newest lessons
+        run: |
+          git clone --depth 1 https://github.com/MohammadAlZyout/octagon-ros2-tutorials.git "$RUNNER_TEMP/new"
+          bash .github/get_new_lessons.sh "$RUNNER_TEMP/new"
+
+      - name: Save them in your copy
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo "You already have everything."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Get new lessons"
+          git push
